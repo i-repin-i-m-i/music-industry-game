@@ -21,25 +21,28 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            overflow: hidden;
+            padding: 10px;
             position: relative;
+            overflow-y: auto;
         }
 
         .game-container {
             max-width: 500px;
             width: 100%;
-            padding: 20px;
+            padding: 15px;
             position: relative;
+            max-height: 100vh;
+            overflow-y: auto;
         }
 
         .header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             animation: fadeIn 0.8s ease;
         }
 
         .logo {
-            font-size: 2rem;
+            font-size: 1.8rem;
             font-weight: 800;
             background: linear-gradient(90deg, #FFD700, #FF6B6B, #FFD700);
             background-size: 200% auto;
@@ -47,7 +50,7 @@
             -webkit-text-fill-color: transparent;
             background-clip: text;
             animation: shimmer 3s linear infinite;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
         }
 
         @keyframes shimmer {
@@ -241,7 +244,28 @@
             }
             
             .logo {
-                font-size: 1.5rem;
+                font-size: 1.3rem;
+            }
+            
+            .subtitle {
+                font-size: 0.8rem;
+            }
+            
+            .status-label {
+                font-size: 0.65rem;
+            }
+            
+            .status-value {
+                font-size: 1rem;
+            }
+            
+            .game-message {
+                padding: 10px;
+                min-height: 50px;
+            }
+            
+            .message-text {
+                font-size: 0.8rem;
             }
         }
 
@@ -295,8 +319,8 @@
 
         <div class="game-message">
             <div class="message-text" id="message">
-                Нажмите "Начать карьеру" и используйте стрелки для управления.<br>
-                Собирайте элементы индустрии, чтобы расти!
+                Нажмите "Начать карьеру" для старта.<br>
+                После старта нажмите любую стрелку для начала движения!
             </div>
         </div>
 
@@ -326,13 +350,24 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         
-        // Размеры игрового поля
-        const gridSize = 20;
-        const tileCount = 20;
-        canvas.width = canvas.height = gridSize * tileCount;
+        // Адаптивные размеры игрового поля
+        function setCanvasSize() {
+            const container = document.querySelector('.game-container');
+            const maxSize = Math.min(
+                window.innerWidth - 40, 
+                window.innerHeight - 350, // Учитываем все элементы интерфейса
+                400
+            );
+            canvas.width = canvas.height = maxSize;
+        }
+        
+        let tileCount = 20; // Фиксированное количество клеток
+        setCanvasSize(); // Устанавливаем размер canvas
+        let gridSize = canvas.width / tileCount;
 
         let snake = [];
         let direction = {x: 0, y: 0};
+        let nextDirection = {x: 0, y: 0};
         let food = {};
         let score = 0;
         let highScore = localStorage.getItem('musicSnakeHighScore') || 0;
@@ -395,8 +430,12 @@
         document.getElementById('highScore').textContent = highScore;
 
         function init() {
-            snake = [{x: 10, y: 10}];
+            // Размещаем змейку в центре
+            const centerX = Math.floor(tileCount / 2);
+            const centerY = Math.floor(tileCount / 2);
+            snake = [{x: centerX, y: centerY}];
             direction = {x: 0, y: 0};
+            nextDirection = {x: 0, y: 0}; // Ждём первого нажатия
             generateFood();
             score = 0;
             gameSpeed = 120;
@@ -404,22 +443,32 @@
         }
 
         function generateFood() {
-            food = {
-                x: Math.floor(Math.random() * tileCount),
-                y: Math.floor(Math.random() * tileCount),
-                item: industryItems[Math.floor(Math.random() * industryItems.length)]
-            };
+            let validPosition = false;
+            let attempts = 0;
             
-            // Проверяем, чтобы еда не появилась на змейке
-            for(let segment of snake) {
-                if(segment.x === food.x && segment.y === food.y) {
-                    generateFood();
-                    return;
+            while(!validPosition && attempts < 100) {
+                food = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount),
+                    item: industryItems[Math.floor(Math.random() * industryItems.length)]
+                };
+                
+                validPosition = true;
+                // Проверяем, чтобы еда не появилась на змейке
+                for(let segment of snake) {
+                    if(segment.x === food.x && segment.y === food.y) {
+                        validPosition = false;
+                        break;
+                    }
                 }
+                attempts++;
             }
         }
 
         function draw() {
+            // Обновляем размеры на случай изменения
+            gridSize = canvas.width / tileCount;
+            
             // Очищаем canvas
             ctx.fillStyle = '#0a0a0a';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -496,6 +545,14 @@
         function update() {
             if(!gameRunning) return;
 
+            // Применяем следующее направление
+            direction = {...nextDirection};
+            
+            // Если змейка не движется (начало игры), просто рисуем
+            if(direction.x === 0 && direction.y === 0) {
+                return;
+            }
+
             // Двигаем голову
             const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
 
@@ -505,11 +562,13 @@
                 return;
             }
 
-            // Проверяем столкновение с собой
-            for(let segment of snake) {
-                if(head.x === segment.x && head.y === segment.y) {
-                    gameOver();
-                    return;
+            // Проверяем столкновение с собой (только если змейка длиннее 1)
+            if(snake.length > 1) {
+                for(let i = 1; i < snake.length; i++) {
+                    if(head.x === snake[i].x && head.y === snake[i].y) {
+                        gameOver();
+                        return;
+                    }
                 }
             }
 
@@ -603,9 +662,11 @@
 
         function resetGame() {
             document.getElementById('gameOverScreen').classList.remove('show');
+            document.getElementById('startBtn').textContent = 'Идёт игра...';
+            document.getElementById('startBtn').disabled = true;
             init();
             gameRunning = true;
-            showMessage('Новая попытка покорить индустрию!');
+            showMessage('Приготовьтесь! Нажмите стрелку для старта →');
             gameLoop();
         }
 
@@ -614,7 +675,7 @@
             init();
             gameRunning = true;
             document.getElementById('startBtn').textContent = 'Идёт игра...';
-            showMessage('Поехали! Собирайте элементы индустрии!');
+            showMessage('Нажмите любую стрелку для начала движения! →');
             gameLoop();
         }
 
@@ -629,29 +690,62 @@
         function changeDirection(dir) {
             if(!gameRunning) return;
             
+            // Если это первое движение (змейка стоит)
+            if(direction.x === 0 && direction.y === 0) {
+                switch(dir) {
+                    case 'up':
+                        nextDirection = {x: 0, y: -1};
+                        showMessage('Поехали! Собирайте элементы индустрии!');
+                        break;
+                    case 'down':
+                        nextDirection = {x: 0, y: 1};
+                        showMessage('Поехали! Собирайте элементы индустрии!');
+                        break;
+                    case 'left':
+                        nextDirection = {x: -1, y: 0};
+                        showMessage('Поехали! Собирайте элементы индустрии!');
+                        break;
+                    case 'right':
+                        nextDirection = {x: 1, y: 0};
+                        showMessage('Поехали! Собирайте элементы индустрии!');
+                        break;
+                }
+                return;
+            }
+            
+            // Обычная смена направления
             switch(dir) {
                 case 'up':
                     if(direction.y === 0) {
-                        direction = {x: 0, y: -1};
+                        nextDirection = {x: 0, y: -1};
                     }
                     break;
                 case 'down':
                     if(direction.y === 0) {
-                        direction = {x: 0, y: 1};
+                        nextDirection = {x: 0, y: 1};
                     }
                     break;
                 case 'left':
                     if(direction.x === 0) {
-                        direction = {x: -1, y: 0};
+                        nextDirection = {x: -1, y: 0};
                     }
                     break;
                 case 'right':
                     if(direction.x === 0) {
-                        direction = {x: 1, y: 0};
+                        nextDirection = {x: 1, y: 0};
                     }
                     break;
             }
         }
+
+        // Обработка изменения размера окна
+        window.addEventListener('resize', () => {
+            if(!gameRunning) {
+                tileCount = setCanvasSize();
+                gridSize = canvas.width / tileCount;
+                draw();
+            }
+        });
 
         // Управление с клавиатуры
         document.addEventListener('keydown', (e) => {
@@ -702,6 +796,9 @@
             const dx = touchEndX - touchStartX;
             const dy = touchEndY - touchStartY;
             
+            // Минимальное расстояние для свайпа
+            if(Math.abs(dx) < 30 && Math.abs(dy) < 30) return;
+            
             if(Math.abs(dx) > Math.abs(dy)) {
                 if(dx > 0) {
                     changeDirection('right');
@@ -718,9 +815,13 @@
             e.preventDefault();
         });
 
-        // Инициализация
-        init();
-        draw();
+        // Инициализация при загрузке
+        window.addEventListener('load', () => {
+            tileCount = setCanvasSize();
+            gridSize = canvas.width / tileCount;
+            init();
+            draw();
+        });
     </script>
 </body>
 </html>
