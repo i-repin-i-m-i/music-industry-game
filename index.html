@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎵 Музыкальная Змейка ИМИ</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .game-container {
+            max-width: 500px;
+            width: 100%;
+            padding: 20px;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #FFD700, #FF6B6B, #FFD700);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shimmer 3s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .game-status {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 0.75rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .status-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #FFD700;
+        }
+
+        canvas {
+            border: 2px solid #FFD700;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(255, 215, 0, 0.2);
+            background: #0a0a0a;
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .game-message {
+            text-align: center;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .message-text {
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #ccc;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .game-over-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 100;
+            display: none;
+            backdrop-filter: blur(10px);
+            border: 2px solid #FFD700;
+            box-shadow: 0 10px 40px rgba(255, 215, 0, 0.3);
+        }
+
+        .game-over-screen.show {
+            display: block;
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .game-over-title {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: #FFD700;
+            font-weight: 800;
+        }
+
+        .final-stats {
+            margin: 20px 0;
+            font-size: 0.95rem;
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .mobile-controls {
+            display: none;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+            max-width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .arrow-btn {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #FFD700;
+            color: #FFD700;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .arrow-btn:active {
+            background: rgba(255, 215, 0, 0.3);
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: grid;
+            }
+            
+            .game-container {
+                padding: 10px;
+            }
+            
+            .logo {
+                font-size: 1.5rem;
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .achievement {
+            position: fixed;
+            top: 20px;
+            right: -400px;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #000;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+            transition: right 0.5s ease;
+            z-index: 1000;
+        }
+
+        .achievement.show {
+            right: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="logo">ИМИ.ЗМЕЙКА</div>
+            <div class="subtitle">Путь начинающего артиста в музыкальной индустрии</div>
+        </div>
+
+        <div class="game-status">
+            <div class="status-item">
+                <div class="status-label">Фанбаза</div>
+                <div class="status-value" id="score">0</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Лучший результат</div>
+                <div class="status-value" id="highScore">0</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Статус</div>
+                <div class="status-value" id="level">Bedroom</div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="game-message">
+            <div class="message-text" id="message">
+                Нажмите "Начать карьеру" и используйте стрелки для управления.<br>
+                Собирайте элементы индустрии, чтобы расти!
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="startBtn" onclick="startGame()">Начать карьеру</button>
+        </div>
+
+        <div class="mobile-controls">
+            <div></div>
+            <button class="arrow-btn" onclick="changeDirection('up')">↑</button>
+            <div></div>
+            <button class="arrow-btn" onclick="changeDirection('left')">←</button>
+            <button class="arrow-btn" onclick="changeDirection('down')">↓</button>
+            <button class="arrow-btn" onclick="changeDirection('right')">→</button>
+        </div>
+
+        <div class="game-over-screen" id="gameOverScreen">
+            <div class="game-over-title">Карьера окончена!</div>
+            <div class="final-stats" id="finalStats"></div>
+            <button class="btn" onclick="resetGame()">Начать заново</button>
+        </div>
+    </div>
+
+    <div class="achievement" id="achievement"></div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Размеры игрового поля
+        const gridSize = 20;
+        const tileCount = 20;
+        canvas.width = canvas.height = gridSize * tileCount;
+
+        let snake = [];
+        let direction = {x: 0, y: 0};
+        let food = {};
+        let score = 0;
+        let highScore = localStorage.getItem('musicSnakeHighScore') || 0;
+        let gameRunning = false;
+        let gameSpeed = 100;
+
+        // Музыкальные элементы для сбора
+        const industryItems = [
+            {emoji: '🎤', name: 'Первый микрофон', message: 'Купили микрофон за 2000 рублей на Авито'},
+            {emoji: '🎸', name: 'Гитара', message: 'Научились трём аккордам — можно писать хиты!'},
+            {emoji: '🎹', name: 'MIDI-клавиатура', message: 'Теперь можно делать биты в FL Studio'},
+            {emoji: '🎧', name: 'Наушники', message: 'Соседи больше не жалуются на репетиции'},
+            {emoji: '📱', name: 'TikTok', message: 'Ваш трек попал в рекомендации!'},
+            {emoji: '💿', name: 'Дистрибуция', message: 'Загрузили трек на VK Музыку через дистрибьютора'},
+            {emoji: '🎵', name: 'Spotify', message: 'О нет, Spotify ушёл... Ну ладно, есть Яндекс.Музыка!'},
+            {emoji: '🎪', name: 'Первый концерт', message: 'Выступили в баре за 5000 рублей и бесплатное пиво'},
+            {emoji: '📻', name: 'Радиоротация', message: 'Ваш трек крутят на "Нашем Радио"!'},
+            {emoji: '🏆', name: 'Премия', message: 'Номинированы на премию "Инди года"'},
+            {emoji: '💰', name: 'Первый гонорар', message: 'Заработали целых 15 000 на корпоративе'},
+            {emoji: '📺', name: 'ТВ', message: 'Вас позвали на "Вечерний Ургант"... ой, его же закрыли'},
+            {emoji: '🎭', name: 'Фестиваль', message: 'Выступаете на фестивале "Нашествие"'},
+            {emoji: '🌟', name: 'Фанаты', message: 'У вас появился первый фан-клуб ВКонтакте'},
+            {emoji: '📝', name: 'Лейбл', message: 'Подписали контракт с инди-лейблом'},
+            {emoji: '🚐', name: 'Тур', message: 'Отправились в тур по городам-миллионникам'},
+            {emoji: '👕', name: 'Мерч', message: 'Продали первую партию футболок с вашим лого'},
+            {emoji: '🎬', name: 'Клип', message: 'Сняли клип на смартфон — набрал 100к просмотров!'},
+            {emoji: '🏟️', name: 'Стадион', message: 'Мечтаете о стадионе... пока выступаете в клубах'},
+            {emoji: '✨', name: 'Коллаборация', message: 'Записали фит с известным артистом'}
+        ];
+
+        const levels = [
+            {name: 'Bedroom', minScore: 0, speed: 120},
+            {name: 'SoundCloud', minScore: 50, speed: 110},
+            {name: 'Инди', minScore: 150, speed: 100},
+            {name: 'Клубы', minScore: 300, speed: 90},
+            {name: 'Фестивали', minScore: 500, speed: 80},
+            {name: 'Радио-хит', minScore: 800, speed: 70},
+            {name: 'Звезда', minScore: 1200, speed: 60},
+            {name: 'Легенда', minScore: 2000, speed: 50}
+        ];
+
+        const ironicMessages = [
+            'Артист растёт, но гонорары всё те же',
+            'Spotify ушёл, но мы не сдаёмся!',
+            'Критики назвали ваш альбом "интересным"',
+            'Продюсер обещал сделать из вас звезду... в следующем году',
+            'Ваш трек попал в плейлист "Музыка для кофеен"',
+            'Организатор концерта "забыл" про гонорар',
+            'Фанаты требуют старые песни, но вы их ещё не написали',
+            'Журналисты спрашивают про "месседж" в ваших треках',
+            'Саунд-чек длился дольше самого концерта',
+            'В райдере попросили "просто воды". Дали',
+            'Ваш менеджер ответил "перезвоню". Не перезвонил',
+            'Лейбл предложил 360 deal. Вы погуглили что это',
+            'PR-менеджер создал вам Twitter. В 2025 году',
+            'Биография в Apple Music написана с ошибками',
+            'Критик назвал вашу музыку "пост-пост-модернизмом"'
+        ];
+
+        document.getElementById('highScore').textContent = highScore;
+
+        function init() {
+            snake = [{x: 10, y: 10}];
+            direction = {x: 0, y: 0};
+            generateFood();
+            score = 0;
+            gameSpeed = 120;
+            updateScore();
+        }
+
+        function generateFood() {
+            food = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount),
+                item: industryItems[Math.floor(Math.random() * industryItems.length)]
+            };
+            
+            // Проверяем, чтобы еда не появилась на змейке
+            for(let segment of snake) {
+                if(segment.x === food.x && segment.y === food.y) {
+                    generateFood();
+                    return;
+                }
+            }
+        }
+
+        function draw() {
+            // Очищаем canvas
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Рисуем сетку
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.05)';
+            ctx.lineWidth = 1;
+            for(let i = 0; i <= tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+
+            // Рисуем змейку с градиентом
+            snake.forEach((segment, index) => {
+                const gradient = ctx.createRadialGradient(
+                    segment.x * gridSize + gridSize/2,
+                    segment.y * gridSize + gridSize/2,
+                    0,
+                    segment.x * gridSize + gridSize/2,
+                    segment.y * gridSize + gridSize/2,
+                    gridSize/2
+                );
+                
+                if(index === 0) {
+                    // Голова
+                    gradient.addColorStop(0, '#FFD700');
+                    gradient.addColorStop(1, '#FFA500');
+                } else {
+                    // Тело
+                    const opacity = 1 - (index / snake.length) * 0.5;
+                    gradient.addColorStop(0, `rgba(255, 215, 0, ${opacity})`);
+                    gradient.addColorStop(1, `rgba(255, 165, 0, ${opacity * 0.7})`);
+                }
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(
+                    segment.x * gridSize + 2,
+                    segment.y * gridSize + 2,
+                    gridSize - 4,
+                    gridSize - 4
+                );
+            });
+
+            // Рисуем еду (элемент индустрии)
+            ctx.font = `${gridSize - 4}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(
+                food.item.emoji,
+                food.x * gridSize + gridSize/2,
+                food.y * gridSize + gridSize/2
+            );
+
+            // Эффект свечения для еды
+            ctx.shadowColor = '#FFD700';
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(
+                food.x * gridSize + 2,
+                food.y * gridSize + 2,
+                gridSize - 4,
+                gridSize - 4
+            );
+            ctx.shadowBlur = 0;
+        }
+
+        function update() {
+            if(!gameRunning) return;
+
+            // Двигаем голову
+            const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
+
+            // Проверяем столкновение со стенами
+            if(head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver();
+                return;
+            }
+
+            // Проверяем столкновение с собой
+            for(let segment of snake) {
+                if(head.x === segment.x && head.y === segment.y) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            // Проверяем, съели ли еду
+            if(head.x === food.x && head.y === food.y) {
+                score += 10;
+                updateScore();
+                showMessage(food.item.message);
+                generateFood();
+                
+                // Проверяем достижения
+                checkAchievements();
+                
+                // Увеличиваем скорость
+                const currentLevel = getCurrentLevel();
+                gameSpeed = currentLevel.speed;
+            } else {
+                snake.pop();
+            }
+        }
+
+        function getCurrentLevel() {
+            for(let i = levels.length - 1; i >= 0; i--) {
+                if(score >= levels[i].minScore) {
+                    return levels[i];
+                }
+            }
+            return levels[0];
+        }
+
+        function checkAchievements() {
+            const level = getCurrentLevel();
+            if(document.getElementById('level').textContent !== level.name) {
+                document.getElementById('level').textContent = level.name;
+                showAchievement(`Новый статус: ${level.name}!`);
+            }
+
+            // Специальные достижения
+            if(score === 100) showAchievement('Первая сотня фанатов!');
+            if(score === 500) showAchievement('Полтысячи! Вы на пути к успеху!');
+            if(score === 1000) showAchievement('Тысяча фанатов! Вы местная звезда!');
+            if(score === 2000) showAchievement('Легенда индустрии!');
+        }
+
+        function showAchievement(text) {
+            const achievement = document.getElementById('achievement');
+            achievement.textContent = `🏆 ${text}`;
+            achievement.classList.add('show');
+            setTimeout(() => {
+                achievement.classList.remove('show');
+            }, 3000);
+        }
+
+        function showMessage(text) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            
+            // Добавляем случайное ироничное сообщение иногда
+            if(Math.random() < 0.3) {
+                setTimeout(() => {
+                    messageEl.textContent = ironicMessages[Math.floor(Math.random() * ironicMessages.length)];
+                }, 2000);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            if(score > highScore) {
+                highScore = score;
+                localStorage.setItem('musicSnakeHighScore', highScore);
+                document.getElementById('highScore').textContent = highScore;
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            
+            const level = getCurrentLevel();
+            const finalStats = `
+                Вы достигли статуса: ${level.name}<br>
+                Набрали ${score} фанатов<br>
+                ${score > 1000 ? 'Впечатляющая карьера!' : score > 500 ? 'Неплохое начало!' : 'Индустрия сложная штука, попробуйте ещё!'}
+            `;
+            
+            document.getElementById('finalStats').innerHTML = finalStats;
+            document.getElementById('gameOverScreen').classList.add('show');
+            document.getElementById('startBtn').textContent = 'Начать заново';
+        }
+
+        function resetGame() {
+            document.getElementById('gameOverScreen').classList.remove('show');
+            init();
+            gameRunning = true;
+            showMessage('Новая попытка покорить индустрию!');
+            gameLoop();
+        }
+
+        function startGame() {
+            if(gameRunning) return;
+            init();
+            gameRunning = true;
+            document.getElementById('startBtn').textContent = 'Идёт игра...';
+            showMessage('Поехали! Собирайте элементы индустрии!');
+            gameLoop();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            if(gameRunning) {
+                setTimeout(gameLoop, gameSpeed);
+            }
+        }
+
+        function changeDirection(dir) {
+            if(!gameRunning) return;
+            
+            switch(dir) {
+                case 'up':
+                    if(direction.y === 0) {
+                        direction = {x: 0, y: -1};
+                    }
+                    break;
+                case 'down':
+                    if(direction.y === 0) {
+                        direction = {x: 0, y: 1};
+                    }
+                    break;
+                case 'left':
+                    if(direction.x === 0) {
+                        direction = {x: -1, y: 0};
+                    }
+                    break;
+                case 'right':
+                    if(direction.x === 0) {
+                        direction = {x: 1, y: 0};
+                    }
+                    break;
+            }
+        }
+
+        // Управление с клавиатуры
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowUp':
+                    changeDirection('up');
+                    e.preventDefault();
+                    break;
+                case 'ArrowDown':
+                    changeDirection('down');
+                    e.preventDefault();
+                    break;
+                case 'ArrowLeft':
+                    changeDirection('left');
+                    e.preventDefault();
+                    break;
+                case 'ArrowRight':
+                    changeDirection('right');
+                    e.preventDefault();
+                    break;
+                case ' ':
+                    if(!gameRunning) startGame();
+                    e.preventDefault();
+                    break;
+            }
+        });
+
+        // Управление свайпами для мобильных
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        canvas.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            e.preventDefault();
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            if(!gameRunning) return;
+            
+            const touchEndX = e.changedTouches[0].clientX;
+            const touchEndY = e.changedTouches[0].clientY;
+            
+            const dx = touchEndX - touchStartX;
+            const dy = touchEndY - touchStartY;
+            
+            if(Math.abs(dx) > Math.abs(dy)) {
+                if(dx > 0) {
+                    changeDirection('right');
+                } else {
+                    changeDirection('left');
+                }
+            } else {
+                if(dy > 0) {
+                    changeDirection('down');
+                } else {
+                    changeDirection('up');
+                }
+            }
+            e.preventDefault();
+        });
+
+        // Инициализация
+        init();
+        draw();
+    </script>
+</body>
+</html>
